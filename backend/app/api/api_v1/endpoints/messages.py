@@ -20,9 +20,7 @@ def read_messages(
     """
     Retrieve public chat messages (backward compatibility).
     """
-    # Добавляем пользователя в общий чат если его там нет
     crud.crud_chat.add_user_to_public_chat(db, current_user.id)
-    
     messages = crud.crud_message.get_messages(db, skip=skip, limit=limit)
     return messages
 
@@ -35,16 +33,8 @@ def get_chat_messages(
     db: Session = Depends(deps.get_db),
     current_user: models.User = Depends(deps.get_current_active_user),
 ) -> Any:
-    """
-    Получить сообщения конкретного чата.
-    """
-    # Проверяем, что пользователь является участником чата
     if not crud.crud_chat.is_user_in_chat(db, current_user.id, chat_id):
-        raise HTTPException(
-            status_code=403,
-            detail="You are not a participant of this chat"
-        )
-    
+        raise HTTPException(status_code=403, detail="You are not a participant of this chat")
     messages = crud.crud_message.get_chat_messages(db, chat_id=chat_id, skip=skip, limit=limit)
     return messages
 
@@ -57,12 +47,7 @@ def get_private_messages(
     db: Session = Depends(deps.get_db),
     current_user: models.User = Depends(deps.get_current_active_user),
 ) -> Any:
-    """
-    Получить приватные сообщения с конкретным пользователем.
-    """
-    # Получаем или создаём приватный чат
     chat = crud.crud_chat.get_or_create_private_chat(db, current_user.id, user_id)
-    
     messages = crud.crud_message.get_chat_messages(db, chat_id=chat.id, skip=skip, limit=limit)
     return messages
 
@@ -74,62 +59,98 @@ async def create_message(
     db: Session = Depends(deps.get_db),
     current_user: models.User = Depends(deps.get_current_active_user),
 ) -> Any:
-    """
-    Create new message using Factory Pattern.
-    """
-    # Проверяем, что пользователь является участником чата
     if not crud.crud_chat.is_user_in_chat(db, current_user.id, message_in.chat_id):
-        raise HTTPException(
-            status_code=403,
-            detail="You are not a participant of this chat"
-        )
-    
-    # 🔍 ДЕБАГ: Проверяем содержимое до обработки
+        raise HTTPException(status_code=403, detail="You are not a participant of this chat")
     newline_char = '\n'
-    print(f"🔍 ВХОД MESSAGE:")
-    print(f"  Content length: {len(message_in.content)}")
-    print(f"  Has newlines: {newline_char in message_in.content}")
-    print(f"  Content repr: {repr(message_in.content[:200])}")
-    print(f"  Message type: {message_in.message_type}")
-    
-    # 🏭 Используем фабрику для обработки сообщения
     processed_data = message_factory.create_message_data(
         content=message_in.content,
         message_type=message_in.message_type,
-        auto_detect=True
+        auto_detect=True,
+        current_user=current_user,
     )
-    
-    # 🔍 ДЕБАГ: Проверяем содержимое после обработки
-    print(f"🔍 ОБРАБОТКА ФАБРИКИ:")
-    print(f"  Processed type: {processed_data['message_type']}")
-    print(f"  Processed content length: {len(processed_data['content'])}")
-    print(f"  Processed has newlines: {newline_char in processed_data['content']}")
-    print(f"  Processed repr: {repr(processed_data['content'][:200])}")
-    
-    # Обновляем данные сообщения
     message_in.content = processed_data["content"]
     message_in.message_type = processed_data["message_type"]
-    
     message = crud.crud_message.create_message(
         db=db, message_in=message_in, user_id=current_user.id
     )
-    
-    # Отправляем real-time уведомление через WebSocket
     from app.core.websocket import manager
     message_dict = {
         "id": message.id,
         "content": message.content,
-        "message_type": message.message_type.value,  # Добавляем тип сообщения
+        "message_type": message.message_type.value,
         "created_at": message.created_at.isoformat(),
         "user_id": message.user_id,
         "chat_id": message.chat_id,
+        "delivered_at": message.delivered_at.isoformat() if message.delivered_at else None,
+        "read_at": message.read_at.isoformat() if message.read_at else None,
         "user": {
             "id": message.user.id,
             "username": message.user.username,
             "email": message.user.email
         }
     }
-    
     await manager.broadcast_new_message(message_in.chat_id, message_dict)
-    
-    return message 
+    return message
+
+
+@router.patch("/{message_id}", response_model=schemas.Message)
+async def edit_message(
+    message_id: int,
+    message_update: schemas.MessageCreate,
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.get_current_active_user),
+):
+    msg = crud.crud_message.get_message(db, message_id)
+    if not msg or msg.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    msg.content = message_update.content
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+    return msg
+
+
+@router.delete("/{message_id}")
+async def delete_message(
+    message_id: int,
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.get_current_active_user),
+):
+    msg = crud.crud_message.get_message(db, message_id)
+    if not msg or msg.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    db.delete(msg)
+    db.commit()
+    return {"status": "ok"}
+
+
+@router.post("/{message_id}/delivered")
+async def mark_delivered(
+    message_id: int,
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.get_current_active_user),
+):
+    msg = crud.crud_message.get_message(db, message_id)
+    if not msg:
+        raise HTTPException(status_code=404, detail="Message not found")
+    from datetime import datetime
+    msg.delivered_at = datetime.utcnow()
+    db.add(msg)
+    db.commit()
+    return {"status": "ok"}
+
+
+@router.post("/{message_id}/read")
+async def mark_read(
+    message_id: int,
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.get_current_active_user),
+):
+    msg = crud.crud_message.get_message(db, message_id)
+    if not msg:
+        raise HTTPException(status_code=404, detail="Message not found")
+    from datetime import datetime
+    msg.read_at = datetime.utcnow()
+    db.add(msg)
+    db.commit()
+    return {"status": "ok"} 

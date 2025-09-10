@@ -1,10 +1,8 @@
-import React, { useState } from 'react';
-import { Button, ButtonGroup, Dropdown, DropdownButton } from 'react-bootstrap';
+import React from 'react';
+import { ButtonGroup, Dropdown, DropdownButton } from 'react-bootstrap';
 import { MessageType } from './MessageFactory';
 
-/**
- * 🎭 Селектор типов сообщений
- */
+
 function MessageTypeSelector({ selectedType, onTypeChange, isPremium }) {
   const getTypeIcon = (type) => {
     switch (type) {
@@ -12,14 +10,8 @@ function MessageTypeSelector({ selectedType, onTypeChange, isPremium }) {
         return '💬';
       case MessageType.ASCII_ART:
         return '🎨';
-      case MessageType.PIRATE:
-        return '🏴‍☠️';
       case MessageType.SYSTEM:
         return '🤖';
-      case MessageType.KNIGHT:
-        return '⚔️';
-      case MessageType.ROBOT:
-        return '🔧';
       default:
         return '💬';
     }
@@ -31,28 +23,19 @@ function MessageTypeSelector({ selectedType, onTypeChange, isPremium }) {
         return 'Обычное';
       case MessageType.ASCII_ART:
         return 'ASCII Арт';
-      case MessageType.PIRATE:
-        return 'Пиратское';
       case MessageType.SYSTEM:
         return 'Системное';
-      case MessageType.KNIGHT:
-        return 'Рыцарское';
-      case MessageType.ROBOT:
-        return 'Роботическое';
       default:
         return 'Обычное';
     }
   };
 
-  const isPremiumType = (type) => {
-    return [MessageType.PIRATE, MessageType.KNIGHT, MessageType.ROBOT].includes(type);
-  };
+  const premiumOnly = (type) => [MessageType.ASCII_ART, MessageType.SYSTEM].includes(type);
 
   const availableTypes = [
     MessageType.REGULAR,
     MessageType.ASCII_ART,
-    ...(isPremium ? [MessageType.PIRATE, MessageType.KNIGHT, MessageType.ROBOT] : []),
-    MessageType.SYSTEM
+    MessageType.SYSTEM,
   ];
 
   return (
@@ -68,24 +51,27 @@ function MessageTypeSelector({ selectedType, onTypeChange, isPremium }) {
       size="sm"
       className="me-2"
     >
-      {availableTypes.map((type) => (
-        <Dropdown.Item
-          key={type}
-          active={selectedType === type}
-          onClick={() => onTypeChange(type)}
-          disabled={!isPremium && isPremiumType(type)}
-        >
-          <span className="d-flex align-items-center">
-            <span className="me-2">{getTypeIcon(type)}</span>
-            <span>{getTypeName(type)}</span>
-            {!isPremium && isPremiumType(type) && (
-              <span className="ms-auto">
-                <small className="text-muted">🔒 Premium</small>
-              </span>
-            )}
-          </span>
-        </Dropdown.Item>
-      ))}
+      {availableTypes.map((type) => {
+        const locked = !isPremium && premiumOnly(type);
+        return (
+          <Dropdown.Item
+            key={type}
+            active={selectedType === type}
+            onClick={() => !locked && onTypeChange(type)}
+            disabled={locked}
+          >
+            <span className="d-flex align-items-center">
+              <span className="me-2">{getTypeIcon(type)}</span>
+              <span>{getTypeName(type)}</span>
+              {locked && (
+                <span className="ms-auto">
+                  <small className="text-muted">🔒 Premium</small>
+                </span>
+              )}
+            </span>
+          </Dropdown.Item>
+        );
+      })}
     </DropdownButton>
   );
 }

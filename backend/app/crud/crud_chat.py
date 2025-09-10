@@ -71,8 +71,7 @@ def get_public_chat(db: Session) -> Chat:
     if not public_chat:
         public_chat = Chat(
             chat_type=ChatType.PUBLIC,
-            name="Общий чат",
-            description="Общий чат для всех пользователей"
+            name="Общий чат"
         )
         db.add(public_chat)
         db.commit()

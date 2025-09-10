@@ -1,21 +1,34 @@
-/* Полноэкранный режим */
+
 html, body {
-  height: 100vh;
+  height: 100dvh;
   margin: 0;
   padding: 0;
+  overflow: hidden;
 }
 
 #root {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.App {
   height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
+.app-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
 .chat-card {
-  height: 80vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  margin: 20px;
+  margin: 0;
 }
 
 .chat-header {
@@ -32,7 +45,7 @@ html, body {
 
 .chat-messages-container {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   padding: 1rem;
@@ -43,6 +56,7 @@ html, body {
   flex-direction: column;
   width: 100%;
   padding: 0;
+  overflow-y: auto;
 }
 
 .command-buttons {
@@ -124,9 +138,9 @@ html, body {
   box-shadow: inset 0 0 10px rgba(0,191,255,0.1);
 }
 
-/* === СТИЛИ ДЛЯ РАЗНЫХ ТИПОВ СООБЩЕНИЙ === */
 
-/* Системные сообщения */
+
+
 .system-message {
   max-width: 100% !important;
   align-self: center !important;
@@ -142,24 +156,10 @@ html, body {
   color: white;
 }
 
-/* Пиратские сообщения */
-.pirate-message {
-  border: 2px solid #ffa500 !important;
-  background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%) !important;
-  color: #FFE4B5 !important;
-}
 
-.pirate-content {
-  font-family: 'Georgia', serif;
-  color: #FFE4B5;
-}
 
-.pirate-message .message-header {
-  color: #FFD700;
-  font-weight: bold;
-}
 
-/* Рыцарские сообщения */
+
 .knight-message {
   border: 2px solid #4169E1 !important;
   background: linear-gradient(135deg, #483D8B 0%, #6A5ACD 100%) !important;
@@ -177,7 +177,7 @@ html, body {
   font-weight: bold;
 }
 
-/* Роботические сообщения */
+
 .robot-message {
   border: 2px solid #00CED1 !important;
   background: linear-gradient(135deg, #2F4F4F 0%, #708090 100%) !important;
@@ -215,22 +215,23 @@ html, body {
 }
 
 .chat-container {
-  max-width: 800px;
+  width: 100%;
+  max-width: 1100px;
   margin: 0 auto;
 }
 
 .chat-header {
   background-color: #f8f9fa;
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .chat-messages {
-  height: 400px;
+  height: 100%;
   overflow-y: auto;
   padding: 1rem;
   background-color: #fff;
-  border: 1px solid #dee2e6;
-  border-radius: 8px;
+  border: none;
+  border-radius: 0;
 }
 
 .typing-indicator {
@@ -327,10 +328,10 @@ html, body {
   width: auto;
 }
 
-/* Chat List Styles */
+
 .chat-list-card {
-  height: 80vh;
-  overflow-y: auto;
+  height: 100%;
+  overflow: hidden;
 }
 
 .chat-list-item {
@@ -364,25 +365,27 @@ html, body {
 }
 
 .sidebar {
-  width: 320px;
+  width: 340px;
   height: 100%;
   background-color: #f8f9fa;
   border-right: 1px solid #dee2e6;
   z-index: 100;
-  overflow-y: auto;
+  overflow: hidden;
   flex-shrink: 0;
 }
 
 .main-content {
-  padding: 10px;
+  padding: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  position: relative;
 }
 
 .chat-container {
-  max-width: 800px;
+  width: 100%;
+  max-width: 1100px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -391,22 +394,44 @@ html, body {
 
 .premium-section {
   flex-shrink: 0;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .messages-section {
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 150px);
+  padding-bottom: 0;
 }
 
+
+.main-content .chat-container {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+
 .input-section {
-  flex-shrink: 0;
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  z-index: auto;
 }
 
 .chat-layout {
   display: flex;
   height: 100%;
   width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex: 1;
 }
 
 .main-content.full-width {
@@ -442,4 +467,120 @@ html, body {
   .main-content {
     margin-left: 0;
   }
+} 
+
+
+.app-content, .chat-layout, .main-content, .messages-section {
+  min-height: 0;
+}
+
+.main-content {
+  height: 100%;
+}
+
+.chat-container {
+  flex: 1;
+} 
+
+
+.chat-container .card {
+  margin-bottom: 0;
+}
+
+.chat-header {
+  margin-bottom: 0 !important;
+}
+
+.input-section .mt-2 {
+  margin-top: 0 !important;
+}
+
+.premium-section .mb-1 {
+  margin-bottom: 0 !important;
+}
+
+.messages-section .card {
+  margin-bottom: 0 !important;
+} 
+
+
+.chat-container {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+}
+
+
+.messages-section > .card {
+  height: 100%;
+}
+
+.messages-section > .card > .card-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+} 
+
+
+.chat-layout,
+.sidebar,
+.main-content {
+  height: 100% !important;
+}
+
+.chat-layout {
+  min-height: calc(100vh - var(--header-height)) !important;
+  box-sizing: border-box;
+}
+
+.main-content .chat-container {
+  height: 100% !important;
+  display: grid !important;
+  grid-template-rows: auto auto 1fr auto !important;
+} 
+
+
+.chat-layout,
+.main-content,
+.messages-section,
+.messages-section > .card,
+.messages-section > .card > .card-body,
+.messages-section .flex-grow-1 {
+  min-height: 0 !important;
+} 
+
+
+.main-content .chat-container {
+  display: flex !important;
+  flex-direction: column !important;
+  height: calc(100vh - 56px) !important;
+  position: relative !important;
+}
+
+.messages-section {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.messages-section > .card {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+.messages-section > .card > .card-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.messages-section .flex-grow-1 {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+} 
+
+.compose-row {
+  margin-top: 2px;
+  margin-left: 12px;
 } 

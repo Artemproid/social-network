@@ -9,9 +9,21 @@ import PaymentSuccess from './components/Payment/PaymentSuccess';
 import PaymentCancel from './components/Payment/PaymentCancel';
 import { useAuth } from './hooks/useAuth';
 import './App.css';
+import { useEffect } from 'react';
 
 function App() {
   const { isAuthenticated } = useAuth();
+
+  useEffect(() => {
+    const updateHeaderHeight = () => {
+      const headerEl = document.querySelector('nav.navbar');
+      const height = headerEl ? headerEl.offsetHeight : 56;
+      document.documentElement.style.setProperty('--header-height', `${height}px`);
+    };
+    updateHeaderHeight();
+    window.addEventListener('resize', updateHeaderHeight);
+    return () => window.removeEventListener('resize', updateHeaderHeight);
+  }, []);
 
   return (
     <div className="App">

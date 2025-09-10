@@ -39,6 +39,14 @@ class ASCIIArtMessageProcessor(MessageProcessor):
     """Обработчик ASCII арт сообщений"""
     
     def process(self, content: str, **kwargs) -> Dict[str, Any]:
+        current_user = kwargs.get("current_user")
+        # Только премиум может отправлять ASCII арт
+        if current_user is not None and getattr(current_user, "is_premium", False) is False:
+            # Понижаем до обычного сообщения
+            return {
+                "content": content,
+                "message_type": MessageType.REGULAR
+            }
         # Сохраняем форматирование для ASCII арт
         return {
             "content": content,  # Не убираем пробелы!
@@ -58,47 +66,29 @@ class ASCIIArtMessageProcessor(MessageProcessor):
             r'\s+[_/\\|]{2,}',   # ASCII символы с пробелами
         ]
         
-        # Проверяем наличие ASCII символов (понижен порог)
         for pattern in ascii_patterns:
             if len(re.findall(pattern, content)) >= 1:
                 return True
-        
-        # Проверяем на характерные последовательности
-        if re.search(r'[_/\\|-]{4,}', content):
-            return True
-            
-        if re.search(r'\s+[_/\\|]{2,}\s+', content):
-            return True
-        
-        # Проверяем многострочность с ASCII символами (понижен порог)
         lines = content.split('\n')
         if len(lines) >= 2:
             ascii_lines = sum(1 for line in lines 
-                            if re.search(r'[_/\\|+\-=<>(){}[\]]{3,}', line) 
+                            if re.search(r'[_/\\|+\-=<>(){}\[\]]{3,}', line) 
                             and len(line.strip()) > 3)
             if ascii_lines >= 1:
                 return True
-        
         return False
-
-
-class PirateMessageProcessor(MessageProcessor):
-    """Обработчик пиратских сообщений"""
-    
-    def process(self, content: str, **kwargs) -> Dict[str, Any]:
-        return {
-            "content": content.strip(),
-            "message_type": self.get_type()
-        }
-    
-    def get_type(self) -> MessageType:
-        return MessageType.PIRATE
 
 
 class SystemMessageProcessor(MessageProcessor):
     """Обработчик системных сообщений"""
     
     def process(self, content: str, **kwargs) -> Dict[str, Any]:
+        current_user = kwargs.get("current_user")
+        if current_user is not None and getattr(current_user, "is_premium", False) is False:
+            return {
+                "content": content.strip(),
+                "message_type": MessageType.REGULAR
+            }
         return {
             "content": f"🤖 СИСТЕМА: {content.strip()}",
             "message_type": self.get_type()
@@ -134,6 +124,27 @@ class RobotMessageProcessor(MessageProcessor):
         return MessageType.ROBOT
 
 
+class ImageMessageProcessor(MessageProcessor):
+    def process(self, content: str, **kwargs) -> Dict[str, Any]:
+        return {"content": content.strip(), "message_type": self.get_type()}
+    def get_type(self) -> MessageType:
+        return MessageType.IMAGE
+
+
+class VideoMessageProcessor(MessageProcessor):
+    def process(self, content: str, **kwargs) -> Dict[str, Any]:
+        return {"content": content.strip(), "message_type": self.get_type()}
+    def get_type(self) -> MessageType:
+        return MessageType.VIDEO
+
+
+class VoiceMessageProcessor(MessageProcessor):
+    def process(self, content: str, **kwargs) -> Dict[str, Any]:
+        return {"content": content.strip(), "message_type": self.get_type()}
+    def get_type(self) -> MessageType:
+        return MessageType.VOICE
+
+
 class MessageFactory:
     """🏭 Фабрика для создания сообщений разных типов"""
     
@@ -141,10 +152,12 @@ class MessageFactory:
         self._processors = {
             MessageType.REGULAR: RegularMessageProcessor(),
             MessageType.ASCII_ART: ASCIIArtMessageProcessor(),
-            MessageType.PIRATE: PirateMessageProcessor(),
             MessageType.SYSTEM: SystemMessageProcessor(),
             MessageType.KNIGHT: KnightMessageProcessor(),
             MessageType.ROBOT: RobotMessageProcessor(),
+            MessageType.IMAGE: ImageMessageProcessor(),
+            MessageType.VIDEO: VideoMessageProcessor(),
+            MessageType.VOICE: VoiceMessageProcessor(),
         }
     
     def create_message_data(
@@ -156,51 +169,25 @@ class MessageFactory:
     ) -> Dict[str, Any]:
         """
         Создает данные для сообщения с автоопределением типа
-        
-        Args:
-            content: Содержимое сообщения
-            message_type: Явно указанный тип (опционально)
-            auto_detect: Автоопределение типа сообщения
-            **kwargs: Дополнительные параметры
-        
-        Returns:
-            Словарь с данными для создания сообщения
         """
-        # Автоопределение типа, если не указан явно
         if message_type is None and auto_detect:
             message_type = self._detect_message_type(content)
         elif message_type is None:
             message_type = MessageType.REGULAR
         
-        # Получаем соответствующий процессор
         processor = self._processors.get(message_type, self._processors[MessageType.REGULAR])
-        
-        # Обрабатываем сообщение
         return processor.process(content, **kwargs)
     
     def _detect_message_type(self, content: str) -> MessageType:
-        """Автоматически определяет тип сообщения"""
-        # Проверяем на ASCII арт
         if ASCIIArtMessageProcessor.is_ascii_art(content):
             return MessageType.ASCII_ART
-        
-        # Проверяем на системные сообщения (начинаются с префиксов)
         content_lower = content.lower().strip()
         if any(content_lower.startswith(prefix) for prefix in ['система:', 'system:', '🤖']):
             return MessageType.SYSTEM
-        
-        # Проверяем на пиратские сообщения (содержат характерные слова)
-        pirate_words = ['arr', 'ahoy', 'матей', 'корабль', 'сокровище', 'пират']
-        if any(word in content_lower for word in pirate_words):
-            return MessageType.PIRATE
-        
-        # По умолчанию - обычное сообщение
         return MessageType.REGULAR
     
     def get_available_types(self) -> list[MessageType]:
-        """Возвращает список доступных типов сообщений"""
         return list(self._processors.keys())
 
 
-# Синглтон фабрики
 message_factory = MessageFactory()

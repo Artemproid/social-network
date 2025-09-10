@@ -6,6 +6,9 @@ echo "🚀 Starting application..."
 echo "🔄 Initializing database..."
 python init_db.py
 
+# Быстрая миграция колонок users.stripe_*
+python quick_migrate.py
+
 echo "✅ Database ready!"
 
 # Создаем тестового пользователя

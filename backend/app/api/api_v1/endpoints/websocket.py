@@ -8,6 +8,8 @@ from app.api import deps
 from app.core.websocket import manager
 from app import crud, models
 import logging
+from app.services.message_factory import message_factory
+from app.models.message import MessageType
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +89,7 @@ async def handle_websocket_message(user_id: int, message_data: dict, db: Session
             # Проверяем права доступа к чату
             if crud.crud_chat.is_user_in_chat(db, user_id, chat_id):
                 await manager.join_chat(user_id, chat_id)
+                await manager.set_typing_status(user_id, chat_id, False)
                 
                 # Отправляем подтверждение
                 await manager.send_personal_message(user_id, {
@@ -99,67 +102,79 @@ async def handle_websocket_message(user_id: int, message_data: dict, db: Session
         chat_id = message_data.get("chat_id")
         if chat_id:
             await manager.leave_chat(user_id, chat_id)
+            await manager.set_typing_status(user_id, chat_id, False)
     
-    elif message_type == "typing_start":
-        # Начало печатания
+    elif message_type in ("start_typing", "typing_start"):
+        # Начало печатания (поддерживаем оба названия события)
         chat_id = message_data.get("chat_id")
         if chat_id:
             await manager.set_typing_status(user_id, chat_id, True)
     
-    elif message_type == "typing_stop":
-        # Остановка печатания
+    elif message_type in ("stop_typing", "typing_stop"):
+        # Остановка печатания (поддерживаем оба названия события)
         chat_id = message_data.get("chat_id")
         if chat_id:
             await manager.set_typing_status(user_id, chat_id, False)
     
     elif message_type == "send_message":
-        # Отправка сообщения (может быть заменено на обычный HTTP API)
+        # Отправка сообщения через WS с поддержкой типов и фабрики
         chat_id = message_data.get("chat_id")
         content = message_data.get("content")
-        
+        raw_message_type = message_data.get("message_type", "regular")
+
         if chat_id and content:
-            # Проверяем права
             if crud.crud_chat.is_user_in_chat(db, user_id, chat_id):
-                # Создаём сообщение через CRUD
+                # Преобразуем строковый тип в Enum, если нужно
+                message_type_enum = None
+                if isinstance(raw_message_type, str):
+                    try:
+                        message_type_enum = MessageType(raw_message_type)
+                    except Exception:
+                        message_type_enum = None
+                elif isinstance(raw_message_type, MessageType):
+                    message_type_enum = raw_message_type
+
+                # Получаем пользователя
+                current_user = crud.crud_user.get_user(db, user_id=user_id)
+
+                # Обработка через фабрику (с авто-детектом при необходимости)
+                processed = message_factory.create_message_data(
+                    content=content,
+                    message_type=message_type_enum,
+                    auto_detect=True,
+                    current_user=current_user,
+                )
+
                 from app.schemas.message import MessageCreate
-                message_in = MessageCreate(content=content, chat_id=chat_id)
+                message_in = MessageCreate(
+                    content=processed["content"],
+                    chat_id=chat_id,
+                    message_type=processed["message_type"],
+                )
                 new_message = crud.crud_message.create_message(db, message_in, user_id)
-                
-                # Конвертируем в JSON-совместимый формат
+
                 message_dict = {
                     "id": new_message.id,
                     "content": new_message.content,
+                    "message_type": new_message.message_type.value if hasattr(new_message.message_type, 'value') else str(new_message.message_type),
                     "created_at": new_message.created_at.isoformat(),
                     "user_id": new_message.user_id,
                     "chat_id": new_message.chat_id,
                     "user": {
                         "id": new_message.user.id,
                         "username": new_message.user.username,
-                        "email": new_message.user.email
-                    }
+                        "email": new_message.user.email,
+                    },
                 }
-                
-                # Рассылаем сообщение участникам чата
+
                 await manager.broadcast_new_message(chat_id, message_dict)
     
     elif message_type == "get_online_users":
-        # Запрос списка онлайн пользователей
-        online_user_ids = manager.get_online_users()
-        
-        # Получаем данные пользователей
-        online_users_data = []
-        for uid in online_user_ids:
-            if uid != user_id:  # Исключаем себя
-                user = crud.crud_user.get_user(db, user_id=uid)
-                if user:
-                    online_users_data.append({
-                        "id": user.id,
-                        "username": user.username
-                    })
-        
+        # Возвращаем список ID онлайн-пользователей (как ожидает фронт)
+        users = manager.get_online_users()
         await manager.send_personal_message(user_id, {
             "type": "online_users",
-            "users": online_users_data
+            "users": users
         })
 
 

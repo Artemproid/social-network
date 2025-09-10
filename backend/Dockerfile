@@ -17,7 +17,5 @@ COPY . .
 
 EXPOSE 8000
 
-# Делаем startup скрипт исполняемым
-RUN chmod +x startup.sh
-
-CMD ["./startup.sh"] 
+# Запускаем через bash, чтобы не требовать исполняемых прав
+CMD ["bash", "startup.sh"] 

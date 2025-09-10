@@ -88,7 +88,7 @@ function ASCIIArtGenerator({ isPremium }) {
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(asciiArt);
-      // Можно добавить toast уведомление
+      
     } catch (error) {
       console.error('Ошибка копирования:', error);
     }

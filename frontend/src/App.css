@@ -1,5 +1,10 @@
+
+:root {
+  --header-height: 64px;
+}
+
 .App {
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -8,6 +13,8 @@
   flex: 1;
   display: flex;
   overflow: hidden;
+  min-height: 0;
+  height: calc(100dvh - var(--header-height)) !important;
 }
 
 .App-logo {

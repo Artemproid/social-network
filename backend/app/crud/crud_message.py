@@ -22,6 +22,7 @@ def create_message(db: Session, message_in: MessageCreate, user_id: int) -> Mess
         content=message_in.content,
         user_id=user_id,
         chat_id=message_in.chat_id,
+        message_type=message_in.message_type,  # сохраняем тип сообщения
     )
     db.add(db_message)
     db.commit()

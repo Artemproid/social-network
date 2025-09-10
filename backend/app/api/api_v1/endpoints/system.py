@@ -1,6 +1,7 @@
 from typing import Any, Dict
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
+import os
 
 from app import models
 from app.api import deps
@@ -10,22 +11,16 @@ router = APIRouter()
 
 
 @router.get("/health")
-def health_check() -> Dict[str, Any]:
-    """
-    Проверка состояния системы.
-    """
-    health_status = {
-        "status": "healthy",
-        "services": {
-            "database": "healthy",
-            "redis": "healthy" if redis_client.is_connected() else "unhealthy"
+async def health(db: Session = Depends(deps.get_db), current_user: models.User = Depends(deps.get_current_active_user)):
+    return {
+        "status": "ok",
+        "user_id": current_user.id,
+        "is_premium": current_user.is_premium,
+        "stripe_customer_id": getattr(current_user, "stripe_customer_id", None),
+        "env": {
+            "hf_enabled": bool(os.getenv("HF_API_TOKEN")),
         }
     }
-    
-    if not redis_client.is_connected():
-        health_status["status"] = "degraded"
-    
-    return health_status
 
 
 @router.get("/metrics")
@@ -91,3 +86,25 @@ def clear_redis_cache(
         return {"message": f"Cleared {len(keys)} cache entries"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Redis error: {str(e)}")
+
+
+ALLOWED_MEDIA_TYPES = {"image", "video", "voice"}
+
+@router.post("/upload/{media_type}")
+async def upload_media(
+    media_type: str,
+    file: UploadFile = File(...),
+    current_user: models.User = Depends(deps.get_current_active_user)
+):
+    if media_type not in ALLOWED_MEDIA_TYPES:
+        raise HTTPException(status_code=400, detail="Unsupported media type")
+    media_root = os.path.join(os.getcwd(), "media", media_type)
+    os.makedirs(media_root, exist_ok=True)
+    filename = file.filename or "file"
+    safe_name = "_".join(filename.split())
+    save_path = os.path.join(media_root, safe_name)
+    with open(save_path, "wb") as out:
+        content = await file.read()
+        out.write(content)
+    url = f"/media/{media_type}/{safe_name}"
+    return {"url": url}

@@ -96,11 +96,10 @@ function PremiumSubscription({ onSubscriptionChange }) {
           <div className="d-flex align-items-center justify-content-between">
             <div>
               <span className="fw-bold small">
-                🏴‍☠️ Пиратский режим 
                 {subscriptionStatus?.is_premium ? (
-                  <Badge bg="success" className="ms-2">ON</Badge>
+                  <Badge bg="success" className="ms-2">Premium</Badge>
                 ) : (
-                  <Badge bg="secondary" className="ms-2">OFF</Badge>
+                  <Badge bg="secondary" className="ms-2">Free</Badge>
                 )}
               </span>
             </div>
@@ -160,7 +159,7 @@ function PremiumSubscription({ onSubscriptionChange }) {
         <Modal.Body>
           <p>Вы уверены, что хотите отменить премиум подписку?</p>
           <p className="text-muted">
-            После отмены у вас больше не будет доступа к пиратскому режиму.
+            После отмены у вас больше не будет доступа к ASCII-арт генератору и другим премиум-функциям.
           </p>
         </Modal.Body>
         <Modal.Footer>

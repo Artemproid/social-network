@@ -24,11 +24,37 @@ const sendMessage = async (content, chatId, messageType = 'regular') => {
   return response.data;
 };
 
+const editMessage = async (messageId, content, chatId, messageType = 'regular') => {
+  const response = await api.patch(`/messages/${messageId}`, {
+    content: content,
+    chat_id: chatId,
+    message_type: messageType
+  });
+  return response.data;
+};
+
+const deleteMessage = async (messageId) => {
+  const response = await api.delete(`/messages/${messageId}`);
+  return response.data;
+};
+
+const markDelivered = async (messageId) => {
+  await api.post(`/messages/${messageId}/delivered`);
+};
+
+const markRead = async (messageId) => {
+  await api.post(`/messages/${messageId}/read`);
+};
+
 const messageService = {
   getMessages,
   getChatMessages,
   getPrivateMessages,
   sendMessage,
+  editMessage,
+  deleteMessage,
+  markDelivered,
+  markRead,
 };
 
 export default messageService; 
